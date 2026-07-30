@@ -171,3 +171,51 @@ bookSelect.value = 'Genesis';
 updateChapters();
 chapterSelect.value = '1';
 loadPassage();
+
+// --- Search query handling (global/simple search using bible-api.com) ---
+const searchInput = document.getElementById('searchInput');
+
+async function searchBible(query) {
+  if (!query || !query.trim()) return;
+  const q = query.trim();
+  passageTitle.textContent = `Search results for "${q}"`;
+  bibleContent.innerHTML = `<p class="text-amber-400 animate-pulse">Searching scriptures...</p>`;
+
+  try {
+    // bible-api.com search endpoint (using the passage endpoint; returns verses for matching references or text)
+    const response = await fetch(`https://bible-api.com/${encodeURIComponent(q)}`);
+    const data = await response.json();
+
+    if (!data.verses || data.verses.length === 0) {
+      bibleContent.innerHTML = `<p class="text-gray-400">No verses found matching "${escapeHtml(q)}".</p>`;
+      return;
+    }
+
+    bibleContent.innerHTML = '';
+    data.verses.forEach(v => {
+      const card = document.createElement('div');
+      card.className = 'p-3 bg-gray-800/60 rounded border border-gray-700 space-y-1';
+      const title = document.createElement('span');
+      title.className = 'text-xs font-bold text-amber-400';
+      title.textContent = `${v.book_name} ${v.chapter}:${v.verse}`;
+      const para = document.createElement('p');
+      para.className = 'text-sm text-gray-200';
+      para.textContent = v.text.trim();
+      card.appendChild(title);
+      card.appendChild(para);
+      bibleContent.appendChild(card);
+    });
+  } catch (err) {
+    bibleContent.innerHTML = `<p class="text-red-400">Search failed. Check connection or query.</p>`;
+  }
+}
+
+// Trigger search on Enter key
+if (searchInput) {
+  searchInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchBible(searchInput.value);
+    }
+  });
+}
