@@ -1,132 +1,70 @@
-// app.js — fetch passages from https://bible-api.com/
-// Basic features: search by passage, display verses, prev/next chapter navigation
+const BIBLE_BOOKS = [
+  "Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy", "Joshua", "Judges", "Ruth",
+  "1 Samuel", "2 Samuel", "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles", "Ezra",
+  "Nehemiah", "Esther", "Job", "Psalms", "Proverbs", "Ecclesiastes", "Song of Solomon",
+  "Isaiah", "Jeremiah", "Lamentations", "Ezekiel", "Daniel", "Hosea", "Joel", "Amos",
+  "Obadiah", "Jonah", "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah",
+  "Malachi", "Matthew", "Mark", "Luke", "John", "Acts", "Romans", "1 Corinthians",
+  "2 Corinthians", "Galatians", "Ephesians", "Philippians", "Colossians", "1 Thessalonians",
+  "2 Thessalonians", "1 Timothy", "2 Timothy", "Titus", "Philemon", "Hebrews", "James",
+  "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation"
+];
 
-const form = document.getElementById('search-form');
-const queryInput = document.getElementById('query');
-const resultEl = document.getElementById('result');
-const prevBtn = document.getElementById('prev-chapter');
-const nextBtn = document.getElementById('next-chapter');
-const exampleButtons = document.querySelectorAll('.example');
+const bookSelect = document.getElementById('bookSelect');
+const chapterSelect = document.getElementById('chapterSelect');
+const fetchBtn = document.getElementById('fetchBtn');
+const passageTitle = document.getElementById('passageTitle');
+const bibleContent = document.getElementById('bibleContent');
 
-let current = { book: null, chapter: null };
-
-exampleButtons.forEach(btn => btn.addEventListener('click', () => {
-  queryInput.value = btn.textContent.trim();
-  form.requestSubmit();
-}));
-
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const raw = queryInput.value.trim();
-  if (!raw) return showHint('Please enter a passage like "John 3:16" or "Psalm 23".');
-  await loadPassage(raw);
+// Populate Books Dropdown
+BIBLE_BOOKS.forEach(book => {
+  const option = document.createElement('option');
+  option.value = book;
+  option.textContent = book;
+  bookSelect.appendChild(option);
 });
 
-prevBtn.addEventListener('click', () => navigateChapter(-1));
-nextBtn.addEventListener('click', () => navigateChapter(1));
+// Update Chapters Dropdown (1 to 150 dynamically)
+function updateChapters() {
+  chapterSelect.innerHTML = '';
+  const count = bookSelect.value === "Psalms" ? 150 : 66; // General upper bound fallback
+  for (let i = 1; i <= count; i++) {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `Chapter ${i}`;
+    chapterSelect.appendChild(opt);
+  }
+}
 
-async function loadPassage(passage) {
-  setLoading(true);
-  clearResult();
+bookSelect.addEventListener('change', updateChapters);
+updateChapters();
+
+// Fetch Bible Text from Free API
+async function loadPassage() {
+  const book = bookSelect.value;
+  const chapter = chapterSelect.value;
+  
+  passageTitle.textContent = `${book} ${chapter}`;
+  bibleContent.innerHTML = `<p class="text-amber-400 animate-pulse">Loading scripture...</p>`;
+
   try {
-    const encoded = encodeURIComponent(passage);
-    const res = await fetch(`https://bible-api.com/${encoded}`);
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`API error: ${res.status} ${res.statusText} — ${text}`);
-    }
-    const data = await res.json();
-    renderPassage(data);
-    deriveCurrentFromData(data);
+    const response = await fetch(`https://bible-api.com/${encodeURIComponent(book)}+${chapter}`);
+    if (!response.ok) throw new Error("Passage not found");
+
+    const data = await response.json();
+    
+    bibleContent.innerHTML = '';
+    data.verses.forEach(v => {
+      const verseEl = document.createElement('p');
+      verseEl.className = 'hover:bg-gray-800/50 p-1 rounded transition';
+      verseEl.innerHTML = `<sup class="text-amber-400 font-sans mr-1 font-bold">${v.verse}</sup> ${v.text.trim()}`;
+      bibleContent.appendChild(verseEl);
+    });
   } catch (err) {
-    showError(err.message || 'Failed to fetch passage.');
-  } finally {
-    setLoading(false);
+    bibleContent.innerHTML = `<p class="text-red-400">Failed to load passage. Please check your network or selection.</p>`;
   }
 }
 
-function renderPassage(data) {
-  if (!data || !data.verses || data.verses.length === 0) {
-    return showHint('No verses returned for that passage.');
-  }
-
-  const header = document.createElement('header');
-  header.className = 'passage-header';
-  header.innerHTML = `<h2>${escapeHtml(data.reference)}</h2><p class="meta">${escapeHtml(data.translation_name || data.translation_id || '')}</p>`;
-
-  const verses = document.createElement('ol');
-  verses.className = 'verses';
-  // Group verses by chapter if the API returns multiple chapters — but bible-api usually returns one chapter or a verse range
-  data.verses.forEach(v => {
-    const li = document.createElement('li');
-    li.className = 'verse';
-    li.setAttribute('data-chapter', v.chapter);
-    li.innerHTML = `<span class="vnum">${v.verse}</span> <span class="vtext">${escapeHtml(v.text)}</span>`;
-    verses.appendChild(li);
-  });
-
-  resultEl.appendChild(header);
-  resultEl.appendChild(verses);
-}
-
-function deriveCurrentFromData(data) {
-  // Use first verse to set current book & chapter for navigation
-  if (data && data.verses && data.verses.length) {
-    const v = data.verses[0];
-    current.book = v.book_name;
-    current.chapter = v.chapter;
-  }
-}
-
-function navigateChapter(delta) {
-  if (!current.book || !current.chapter) return showHint('Search a passage first to enable chapter navigation.');
-  const nextChapter = current.chapter + delta;
-  if (nextChapter < 1) return showHint('No earlier chapter.');
-  // Build a passage string like "John 4" and try to load it
-  const passage = `${current.book} ${nextChapter}`;
-  queryInput.value = passage;
-  loadPassage(passage);
-}
-
-function setLoading(isLoading) {
-  if (isLoading) {
-    resultEl.innerHTML = `<p class="loading">Loading…</p>`;
-  }
-}
-
-function clearResult() {
-  resultEl.innerHTML = '';
-}
-
-function showHint(text) {
-  resultEl.innerHTML = `<p class="hint">${escapeHtml(text)}</p>`;
-}
-
-function showError(text) {
-  resultEl.innerHTML = `<p class="error">${escapeHtml(text)}</p>`;
-}
-
-// Very small sanitizer for inserting API text into the DOM
-function escapeHtml(str) {
-  if (!str) return '';
-  return String(str).replace(/[&<>"']/g, function (s) {
-    return ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    })[s];
-  });
-}
-
-function init() {
-  // If URL contains a hash like #John%203:16 apply it
-  const hash = decodeURIComponent(location.hash.replace(/^#/, ''));
-  if (hash) {
-    queryInput.value = hash;
-    loadPassage(hash);
-  }
-}
-
-init();
+fetchBtn.addEventListener('click', loadPassage);
+// Load Genesis 1 on start
+loadPassage();
