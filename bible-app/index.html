@@ -12,7 +12,39 @@
 </head>
 <body class="bg-gray-900 text-gray-100 min-h-screen font-sans">
   
-  <!-- Interface markup remains unchanged -->
+  <!-- Navigation Header -->
+  <header class="bg-gray-800 border-b border-gray-700 sticky top-0 z-50 p-4 shadow-lg">
+    <div class="max-w-4xl mx-auto flex flex-wrap gap-3 items-center justify-between">
+      <h1 class="text-xl font-bold tracking-wide text-amber-400">📖 Holy Bible</h1>
+
+      <div class="flex flex-wrap gap-2 text-sm items-center">
+        <!-- Search Input in Header -->
+        <div class="relative w-full sm:w-auto">
+          <input 
+            type="text" 
+            id="searchInput" 
+            placeholder="Search keywords (e.g. faith, love)..." 
+            class="w-full bg-gray-700 text-white rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+        </div>
+
+        <select id="bookSelect" class="bg-gray-700 text-white rounded px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+        <select id="chapterSelect" class="bg-gray-700 text-white rounded px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+        <button id="fetchBtn" class="bg-amber-500 hover:bg-amber-600 text-gray-900 font-semibold px-4 py-1.5 rounded transition">Read</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-3xl mx-auto p-6">
+    <div id="passageHeader" class="mb-6 border-b border-gray-800 pb-3">
+      <h2 id="passageTitle" class="text-3xl font-serif text-amber-300">Genesis 1</h2>
+    </div>
+
+    <div id="bibleContent" class="space-y-4 leading-relaxed text-lg font-serif">
+      <p class="text-gray-400 italic">Select a book and chapter to start reading...</p>
+    </div>
+  </main>
 
   <script src="app.js"></script>
   
@@ -25,6 +57,17 @@
           .catch(err => console.error('Service Worker registration failed:', err));
       });
     }
+
+    // Optional: wire search input to focus behavior (app.js will provide search functionality if implemented)
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        // Trigger a search event; app.js can listen for a custom event or read value directly
+        // We'll dispatch a custom event so app.js can handle it if implemented
+        window.dispatchEvent(new CustomEvent('bible:search', { detail: { query: searchInput.value.trim() } }));
+      }
+    });
   </script>
 </body>
 </html>
