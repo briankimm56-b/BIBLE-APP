@@ -16,6 +16,12 @@ const fetchBtn = document.getElementById('fetchBtn');
 const passageTitle = document.getElementById('passageTitle');
 const bibleContent = document.getElementById('bibleContent');
 
+// LocalStorage key for saved bookmarks
+const SAVED_VERSES_KEY = 'bible_app_bookmarks';
+
+// Track last loaded book/chapter and data
+let lastLoaded = { book: null, chapter: null, data: null };
+
 // Populate Books Dropdown
 BIBLE_BOOKS.forEach(book => {
   const option = document.createElement('option');
@@ -39,32 +45,129 @@ function updateChapters() {
 bookSelect.addEventListener('change', updateChapters);
 updateChapters();
 
+// Bookmarks helpers
+function getBookmarks() {
+  try {
+    return JSON.parse(localStorage.getItem(SAVED_VERSES_KEY)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function toggleBookmark(passage, verseNum, text) {
+  let bookmarks = getBookmarks();
+  const id = `${passage}:${verseNum}`;
+  const index = bookmarks.findIndex(b => b.id === id);
+
+  if (index > -1) {
+    // Remove bookmark if already saved
+    bookmarks.splice(index, 1);
+  } else {
+    // Add bookmark
+    bookmarks.push({ id, passage, verseNum, text, timestamp: Date.now() });
+  }
+
+  localStorage.setItem(SAVED_VERSES_KEY, JSON.stringify(bookmarks));
+  return index === -1; // returns true if now bookmarked
+}
+
+// Render a single verse element (returns DOM node)
+function renderVerse(v, book, chapter) {
+  const verseEl = document.createElement('p');
+  const verseId = `${book} ${chapter}:${v.verse}`;
+  const bookmarks = getBookmarks();
+  const isBookmarked = bookmarks.some(b => b.id === verseId);
+
+  verseEl.className = `p-2 rounded cursor-pointer transition flex items-start gap-2 ${
+    isBookmarked ? 'bg-amber-950/50 border-l-4 border-amber-400' : 'hover:bg-gray-800/50'
+  }`;
+
+  // Build inner content using safe text insertion for the verse text
+  const sup = document.createElement('sup');
+  sup.className = 'text-amber-400 font-sans font-bold select-none';
+  sup.textContent = v.verse;
+
+  const span = document.createElement('span');
+  span.className = 'flex-1';
+  span.textContent = v.text.trim();
+
+  const btn = document.createElement('button');
+  btn.className = 'text-xs text-gray-500 hover:text-amber-400 bookmark-btn';
+  btn.setAttribute('aria-label', isBookmarked ? 'Remove bookmark' : 'Add bookmark');
+  btn.textContent = isBookmarked ? '★' : '☆';
+
+  // Append children
+  verseEl.appendChild(sup);
+  verseEl.appendChild(span);
+  verseEl.appendChild(btn);
+
+  // Click handler to toggle highlight/bookmark (only when clicking the button)
+  btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const nowBookmarked = toggleBookmark(`${book} ${chapter}`, v.verse, v.text);
+    renderPassageUI(); // re-render to reflect new state
+  });
+
+  // Optional: clicking the verse could also toggle bookmark
+  verseEl.addEventListener('click', () => {
+    const nowBookmarked = toggleBookmark(`${book} ${chapter}`, v.verse, v.text);
+    renderPassageUI();
+  });
+
+  return verseEl;
+}
+
+// Render the currently-loaded passage into the UI
+function renderPassageUI() {
+  const book = lastLoaded.book;
+  const chapter = lastLoaded.chapter;
+  const data = lastLoaded.data;
+
+  if (!data || !data.verses) {
+    bibleContent.innerHTML = `<p class="text-gray-400 italic">Select a book and chapter to start reading...</p>`;
+    return;
+  }
+
+  passageTitle.textContent = `${book} ${chapter}`;
+  bibleContent.innerHTML = '';
+  data.verses.forEach(v => {
+    const verseNode = renderVerse(v, book, chapter);
+    bibleContent.appendChild(verseNode);
+  });
+}
+
 // Fetch Bible Text from Free API
 async function loadPassage() {
   const book = bookSelect.value;
   const chapter = chapterSelect.value;
-  
+  lastLoaded.book = book;
+  lastLoaded.chapter = chapter;
+
   passageTitle.textContent = `${book} ${chapter}`;
   bibleContent.innerHTML = `<p class="text-amber-400 animate-pulse">Loading scripture...</p>`;
 
   try {
-    const response = await fetch(`https://bible-api.com/${encodeURIComponent(book)}+${chapter}`);
-    if (!response.ok) throw new Error("Passage not found");
+    const encoded = encodeURIComponent(`${book} ${chapter}`);
+    const response = await fetch(`https://bible-api.com/${encoded}`);
+    if (!response.ok) {
+      // Try to parse API error if JSON
+      let bodyText = await response.text();
+      try { bodyText = JSON.parse(bodyText); } catch(e){}
+      throw new Error(bodyText?.error || response.statusText || 'Passage not found');
+    }
 
     const data = await response.json();
-    
-    bibleContent.innerHTML = '';
-    data.verses.forEach(v => {
-      const verseEl = document.createElement('p');
-      verseEl.className = 'hover:bg-gray-800/50 p-1 rounded transition';
-      verseEl.innerHTML = `<sup class="text-amber-400 font-sans mr-1 font-bold">${v.verse}</sup> ${v.text.trim()}`;
-      bibleContent.appendChild(verseEl);
-    });
+    lastLoaded.data = data;
+    renderPassageUI();
   } catch (err) {
-    bibleContent.innerHTML = `<p class="text-red-400">Failed to load passage. Please check your network or selection.</p>`;
+    bibleContent.innerHTML = `<p class="text-red-400">Failed to load passage. ${err.message || ''}</p>`;
   }
 }
 
 fetchBtn.addEventListener('click', loadPassage);
 // Load Genesis 1 on start
+// Ensure selects default to Genesis and chapter 1
+bookSelect.value = 'Genesis';
+updateChapters();
+chapterSelect.value = '1';
 loadPassage();
