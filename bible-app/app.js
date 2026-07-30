@@ -219,3 +219,47 @@ if (searchInput) {
     }
   });
 }
+
+// Show bookmarks view
+function showBookmarksView() {
+  const bookmarks = getBookmarks();
+  passageTitle.textContent = 'Saved Bookmarks & Highlights';
+  bibleContent.innerHTML = '';
+
+  if (bookmarks.length === 0) {
+    bibleContent.innerHTML = `<p class="text-gray-400">No saved bookmarks yet. Tap any verse while reading to bookmark it.</p>`;
+    return;
+  }
+
+  bookmarks.forEach(b => {
+    const item = document.createElement('div');
+    item.className = 'p-3 bg-gray-800 rounded border border-amber-500/30 flex justify-between items-start gap-4';
+
+    const left = document.createElement('div');
+    const ref = document.createElement('span');
+    ref.className = 'text-xs font-bold text-amber-400';
+    ref.textContent = `${b.passage}:${b.verseNum}`;
+    const p = document.createElement('p');
+    p.className = 'text-sm text-gray-200';
+    p.textContent = b.text;
+
+    left.appendChild(ref);
+    left.appendChild(p);
+
+    const btn = document.createElement('button');
+    btn.className = 'text-red-400 hover:text-red-300 text-xs px-2 py-1 bg-gray-700 rounded';
+    btn.textContent = 'Remove';
+    btn.addEventListener('click', () => {
+      toggleBookmark(b.passage, b.verseNum, b.text);
+      showBookmarksView(); // re-render
+    });
+
+    item.appendChild(left);
+    item.appendChild(btn);
+
+    bibleContent.appendChild(item);
+  });
+}
+
+const bookmarksBtn = document.getElementById('bookmarksBtn');
+if (bookmarksBtn) bookmarksBtn.addEventListener('click', showBookmarksView);
