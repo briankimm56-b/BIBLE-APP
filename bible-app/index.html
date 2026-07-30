@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bible App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Bible App</h1>
+    <p class="tagline">Quickly fetch and read passages from a public Bible API.</p>
+  </header>
+
+  <main class="container">
+    <section class="controls">
+      <form id="search-form">
+        <label for="query">Passage (e.g. "John 3:16" or "Psalm 23")</label>
+        <input id="query" name="query" placeholder="Enter book chapter and optional verse" autofocus />
+        <div class="buttons">
+          <button type="submit">Search</button>
+          <button type="button" id="prev-chapter">◀ Prev</button>
+          <button type="button" id="next-chapter">Next ▶</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="result" class="result" aria-live="polite">
+      <p class="hint">Search for a passage above, or try: <button class="example">John 3:16</button> <button class="example">Psalm 23</button></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <small>Uses the public Bible API at <a href="https://bible-api.com/" target="_blank" rel="noopener">bible-api.com</a></small>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

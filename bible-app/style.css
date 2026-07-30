@@ -1,0 +1,57 @@
+/* style.css — simple styles for the Bible App */
+:root{
+  --bg:#0f172a;
+  --card:#0b1220;
+  --muted:#94a3b8;
+  --accent:#60a5fa;
+  --text:#e6eef8;
+  --glass: rgba(255,255,255,0.02);
+}
+
+html,body{height:100%;}
+body{
+  margin:0;
+  font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background:linear-gradient(180deg,var(--bg),#071028);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+
+.container{
+  max-width:880px;
+  margin:28px auto;
+  padding:20px;
+}
+
+.site-header{
+  text-align:center;
+  padding:28px 0 8px;
+}
+.site-header h1{margin:0;font-size:1.8rem}
+.site-header .tagline{color:var(--muted);margin-top:6px}
+
+.controls{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:16px;border-radius:10px}
+label{display:block;color:var(--muted);margin-bottom:8px}
+input#query{width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);box-sizing:border-box}
+.buttons{margin-top:10px;display:flex;gap:8px}
+button{padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:#05263a;cursor:pointer}
+button#prev-chapter, button#next-chapter{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04)}
+
+.result{margin-top:18px;background:var(--card);padding:18px;border-radius:10px;min-height:160px}
+.passage-header h2{margin:0;color:var(--accent)}
+.passage-header .meta{color:var(--muted);margin-top:6px}
+.verses{list-style:none;padding:12px 14px;margin:12px 0 0;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+.verse{padding:6px 0;border-bottom:1px dashed rgba(255,255,255,0.02);display:flex;gap:8px}
+.verse:last-child{border-bottom:0}
+.vnum{color:var(--muted);min-width:36px;text-align:right}
+.vtext{flex:1}
+.hint{color:var(--muted)}
+.error{color:#ff9b9b}
+.loading{color:var(--muted)}
+.example{background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--accent);padding:6px 8px;border-radius:6px;margin-left:6px}
+.footer{text-align:center;padding:18px;color:var(--muted);font-size:0.9rem}
+
+@media (max-width:600px){
+  .container{padding:12px}
+  .buttons{flex-direction:column}
+}
