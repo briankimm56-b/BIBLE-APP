@@ -1,0 +1,21 @@
+{
+  "name": "Holy Bible App",
+  "short_name": "Bible",
+  "description": "Read scripture anywhere, anytime - online or offline.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3004/3004416.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3004/3004416.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
